@@ -1,4 +1,4 @@
-# Deep Learning on Medical Images: MLP vs. CNN and Transfer Learning on MedMNIST
+# Deep Learning on Medical Images: MLP vs. CNN and Transfer Learning
 
 Anneliise Larson  
 Texas Christian University  
@@ -7,36 +7,38 @@ COSC 50523 – Deep Learning | Fall 2026
 ![Python](https://img.shields.io/badge/python-3-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-ee4c2c)
 
-Two connected PyTorch experiments on 28×28 biomedical images from [MedMNIST](https://medmnist.com/):
+This project has two parts. Both use PyTorch and small 28×28 medical images from [MedMNIST](https://medmnist.com/).
 
 | | Notebook | Question | Data |
 |---|---|---|---|
-| **Part 1** | [`01_bloodmnist_mlp_vs_cnn.ipynb`](notebooks/01_bloodmnist_mlp_vs_cnn.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/01_bloodmnist_mlp_vs_cnn.ipynb) | Does a small CNN beat a much larger MLP at classifying blood cells? | BloodMNIST, 8 classes |
-| **Part 2** | [`02_transfer_learning_pathmnist.ipynb`](notebooks/02_transfer_learning_pathmnist.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/02_transfer_learning_pathmnist.ipynb) | Do the CNN's features transfer to a different medical domain when labeled data is scarce? | PathMNIST, 9 classes, 4,500 training images |
+| **Part 1** | [`01_bloodmnist_mlp_vs_cnn.ipynb`](notebooks/01_bloodmnist_mlp_vs_cnn.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/01_bloodmnist_mlp_vs_cnn.ipynb) | Does a small CNN do better than a much bigger MLP at classifying blood cells? | BloodMNIST (8 classes) |
+| **Part 2** | [`02_transfer_learning_pathmnist.ipynb`](notebooks/02_transfer_learning_pathmnist.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/02_transfer_learning_pathmnist.ipynb) | Does the CNN from Part 1 help on a different kind of medical image when there is little training data? | PathMNIST (9 classes), 4,500 training images |
 
-The CNN trained in Part 1 is the pretrained model used in Part 2.
+The CNN I trained in Part 1 is the pretrained model I use in Part 2.
 
 ---
 
 ## Part 1: MLP vs. CNN on BloodMNIST
 
-An MLP (flatten → 512 → 256 → 8) and a three-block CNN are trained on eight blood-cell types (11,959 training, 1,712 validation and 3,421 test images; the classes are imbalanced) with the identical procedure: Adam, learning rate 1e-3, batch size 128, 30 epochs, a shared seed and mini-batch order, and best-epoch selection by validation macro F1.
+I trained an MLP and a CNN to classify eight types of blood cells. Both used the same settings: Adam, learning rate 0.001, batch size 128, and 30 epochs. For each model I kept the checkpoint from the epoch with the best validation macro F1. (Macro F1 gives every class the same weight, so small classes count as much as big ones.)
+
+The data has 11,959 training, 1,712 validation, and 3,421 test images.
 
 | Model | Parameters | Train time (s)* | Test accuracy | Test macro F1 |
 |---|---:|---:|---:|---:|
 | MLP | 1,338,120 | 116.5 | 87.52% | 0.863 |
 | **CNN** | **28,200** | 118.3 | **92.25%** | **0.908** |
 
-\*30 epochs on a single T4 GPU.
+\*30 epochs on a T4 GPU.
 
 ![Learning curves for the MLP and CNN](results/part1_bloodmnist/learning_curves.png)
 
-**Key findings**
+**What I found**
 
-- **The CNN was more accurate with roughly 47× fewer parameters** (28,200 vs. 1,338,120): +4.7 points of test accuracy and +0.045 macro F1. This suggests that convolutional structure matters more than raw capacity for this task.
-- **Training cost was comparable** (116.5 s vs. 118.3 s).
-- **The MLP overfit more.** Its training loss kept falling (to about 0.1) while its validation loss plateaued near 0.4 and fluctuated in later epochs; the CNN's training and validation losses stayed much closer together.
-- **Immature granulocytes, monocytes and basophils were among the weakest classes for both models;** platelets and eosinophils were the easiest. Monocytes (class 5) were sometimes predicted as immature granulocytes (class 3) by both models: 36 of 284 monocyte images for the MLP and 31 of 284 for the CNN.
+- The CNN did better than the MLP, even though it has about 47 times fewer parameters (28,200 vs. 1,338,120). Its test accuracy was 92.25% compared to 87.52%.
+- Training time was about the same (116.5 vs. 118.3 seconds).
+- The MLP's training loss kept going down, but its validation loss stopped improving and went up and down in the later epochs. This may mean it was overfitting. The CNN's training and validation losses stayed close together.
+- Immature granulocytes, monocytes, and basophils were the hardest classes for both models. Both models sometimes predicted monocytes (class 5) as immature granulocytes (class 3): 36 of 284 for the MLP and 31 of 284 for the CNN.
 
 <details>
 <summary><b>Per-class precision / recall (test set)</b></summary>
@@ -52,25 +54,27 @@ An MLP (flatten → 512 → 256 → 8) and a three-block CNN are trained on eigh
 | neutrophil | 0.94 / 0.88 | 0.98 / 0.97 |
 | platelet | 0.99 / 1.00 | 1.00 / 1.00 |
 
-Full-precision values: [`results/part1_bloodmnist/per_class_metrics.csv`](results/part1_bloodmnist/per_class_metrics.csv). Confusion matrices: [MLP](results/part1_bloodmnist/confusion_matrix_mlp.png), [CNN](results/part1_bloodmnist/confusion_matrix_cnn.png).
+More exact values: [`results/part1_bloodmnist/per_class_metrics.csv`](results/part1_bloodmnist/per_class_metrics.csv). Confusion matrices: [MLP](results/part1_bloodmnist/confusion_matrix_mlp.png), [CNN](results/part1_bloodmnist/confusion_matrix_cnn.png).
 
 </details>
 
 ---
 
-## Part 2: Transfer learning, BloodMNIST → PathMNIST
+## Part 2: Transfer learning from BloodMNIST to PathMNIST
 
-Do features learned on blood cells help classify **colorectal-histology tissue** (PathMNIST, 9 classes) when only **4,500 training images** are available? Three strategies are compared under identical conditions (same seed, mini-batch order, optimizer, learning rate and epoch budget):
+PathMNIST has nine types of colon tissue. I only used 4,500 training images, to see if starting from the Part 1 CNN would help. I compared three models, all trained with the same settings (Adam, learning rate 0.001, batch size 128, 15 epochs):
 
-| Strategy | What is trained | Trainable parameters |
+| Model | What was trained | Trainable parameters |
 |---|---|---:|
-| **Scratch** | Randomly initialized CNN, all layers | 28,777 |
-| **Frozen** | Pretrained convolutional features frozen; only the new 9-way classifier | 5,193 |
-| **Fine-tuned** | Pretrained CNN, all layers | 28,777 |
+| **Scratch** | A new CNN with random weights, all layers | 28,777 |
+| **Frozen** | The Part 1 CNN with its convolutional layers frozen; only the new classifier was trained | 5,193 |
+| **Fine-tuned** | The Part 1 CNN, all layers | 28,777 |
+
+For the Part 1 CNN, I replaced the 8-output classifier with a new 9-output layer. All three models start from the same new classifier weights.
 
 ### Results
 
-Test-set performance, using each model's best checkpoint by validation macro F1:
+Test results, using each model's best epoch by validation macro F1:
 
 | Model | Test accuracy | Test macro F1 | Test loss | Best epoch | Train time (s)* |
 |---|---:|---:|---:|---:|---:|
@@ -78,17 +82,17 @@ Test-set performance, using each model's best checkpoint by validation macro F1:
 | Frozen | 0.542 | 0.446 | 1.277 | 12 | 47.1 |
 | Fine-tuned | 0.732 | 0.648 | **0.780** | 14 | 48.2 |
 
-\*15 epochs on a single T4 GPU.
+\*15 epochs on a T4 GPU.
 
-![Learning curves for the three strategies](results/part2_pathmnist/learning_curves.png)
+![Learning curves for the three models](results/part2_pathmnist/learning_curves.png)
 
-**Key findings**
+**What I found**
 
-- **Neither transfer strategy beat training from scratch** on accuracy or macro F1. BloodMNIST features did not carry over well to histology images.
-- **Frozen features were clearly the weakest** (macro F1 0.45). With only the classifier trainable, training and validation loss stayed high throughout.
-- **Fine-tuning recovered most of that gap** (macro F1 0.65) but still trailed scratch. Interestingly, it reached the *lowest* test loss (0.78 vs. 0.89), so the ranking depends on the metric.
-- **Two classes were hard for every model:** debris and cancer-associated stroma. In the scratch model's confusion matrix, stroma is most often mistaken for debris (110 images) and for colorectal adenocarcinoma epithelium (78 images).
-- Training time was nearly identical (47–49 s) because the network is tiny; the differences are in generalization, not cost.
+- Training from scratch did the best. Starting from the blood-cell CNN did not help much in my experiment.
+- The frozen model was the worst (macro F1 0.45). Its training and validation loss stayed high.
+- The fine-tuned model did better than the frozen model (macro F1 0.65) but not as well as scratch (0.71). It did have the lowest test loss (0.78, compared to 0.89 for scratch).
+- Debris and cancer-associated stroma were the hardest classes for all three models. In the scratch model, stroma was most often mistaken for debris (110 images) and for colorectal adenocarcinoma epithelium (78 images).
+- All three models took about the same time to train (47 to 49 seconds).
 
 <details>
 <summary><b>Per-class precision / recall (test set)</b></summary>
@@ -105,30 +109,25 @@ Test-set performance, using each model's best checkpoint by validation macro F1:
 | cancer-associated stroma | 0.58 / 0.40 | 0.17 / 0.19 | 0.30 / 0.20 |
 | colorectal adenocarcinoma epithelium | 0.78 / 0.82 | 0.55 / 0.62 | 0.74 / 0.76 |
 
-Full-precision values: [`results/part2_pathmnist/per_class_metrics.csv`](results/part2_pathmnist/per_class_metrics.csv). Confusion matrices: [scratch](results/part2_pathmnist/confusion_matrix_scratch.png), [frozen](results/part2_pathmnist/confusion_matrix_frozen.png), [fine-tuned](results/part2_pathmnist/confusion_matrix_finetuned.png).
+More exact values: [`results/part2_pathmnist/per_class_metrics.csv`](results/part2_pathmnist/per_class_metrics.csv). Confusion matrices: [scratch](results/part2_pathmnist/confusion_matrix_scratch.png), [frozen](results/part2_pathmnist/confusion_matrix_frozen.png), [fine-tuned](results/part2_pathmnist/confusion_matrix_finetuned.png).
 
 </details>
 
-### Approach
+### Details
 
-**Data.** PathMNIST uses a random 4,500-image subset of the training split (fixed seed) and the complete original validation (10,004 images) and test (7,180 images) splits.
+- I used a random 4,500-image subset of the PathMNIST training set. I used the full validation set (10,004 images) and test set (7,180 images).
+- All three models used the same random seed and saw the same batches in the same order.
+- The CNN has three blocks of convolution, ReLU, and max pooling (16, 32, and 64 filters), followed by one linear layer.
 
 ![Example PathMNIST images, one per class](results/part2_pathmnist/sample_images.png)
 
-**Model.** The Part 1 CNN: three blocks of 3×3 convolution → ReLU → 2×2 max-pool (16, 32, 64 filters), then a linear classifier on the flattened 576-d features. For transfer, the 8-way BloodMNIST classifier is replaced by a freshly initialized 9-way layer; the three experimental models all start from the *same* new classifier weights.
-
-**Training and evaluation.**
-- Adam, learning rate 1e-3, batch size 128, 15 epochs, cross-entropy loss.
-- Fixed seeds, deterministic cuDNN, and a shared generator so every model sees the same sequence of shuffled mini-batches.
-- The best epoch is chosen by **validation macro F1**, which weights all classes equally. Macro F1 is computed over full-split predictions rather than averaged across batches.
-
 ---
 
-## Limitations and possible extensions
+## What I would try next
 
-- Each configuration was run **once with a single seed**; differences of a few points (e.g. scratch vs. fine-tuned in Part 2, or MLP vs. CNN in Part 1) should be read with caution.
-- In Part 2 all strategies used the same learning rate (1e-3). Fine-tuning a pretrained network often benefits from a smaller rate, or from different rates for pretrained and new layers, so the fine-tuned result may understate what that strategy can do.
-- Ideas to extend this: partial unfreezing (training only the last conv block), multiple seeds with confidence intervals, data augmentation, a larger PathMNIST training subset, and a stronger pretrained backbone.
+- I only ran each experiment once, so small differences (like scratch vs. fine-tuned) might not be real.
+- I used the same learning rate (0.001) for everything. Fine-tuning often works better with a smaller learning rate, so the fine-tuned model might do better with some tuning.
+- Other ideas: only unfreezing the last block of the CNN, running several random seeds, adding data augmentation, and using more PathMNIST training images.
 
 ## Repository structure
 
@@ -137,9 +136,9 @@ Full-precision values: [`results/part2_pathmnist/per_class_metrics.csv`](results
 ├── notebooks/
 │   ├── 01_bloodmnist_mlp_vs_cnn.ipynb        # Part 1: MLP vs. CNN (with saved outputs)
 │   └── 02_transfer_learning_pathmnist.ipynb  # Part 2: transfer learning
-├── weights/                                  # trained checkpoints (PyTorch state_dicts)
+├── weights/                                  # trained models (PyTorch state_dicts)
 ├── results/
-│   ├── part1_bloodmnist/                     # figures and metric tables
+│   ├── part1_bloodmnist/                     # figures and tables
 │   └── part2_pathmnist/
 ├── requirements.txt
 └── README.md
@@ -147,19 +146,19 @@ Full-precision values: [`results/part2_pathmnist/per_class_metrics.csv`](results
 
 ## Trained weights
 
-[`weights/`](weights/) holds the exact checkpoints behind the results above, saved as PyTorch `state_dict`s for the models defined in the notebooks:
+The [`weights/`](weights/) folder has the saved models:
 
-| File | Model | Size |
-|---|---|---:|
-| [`hw3_mlp_weights.pt`](weights/hw3_mlp_weights.pt) | Part 1 MLP, best checkpoint (1,338,120 parameters) | 5.4 MB |
-| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Part 1 CNN, 8 classes; the pretrained starting point for Part 2 | 117 KB |
-| [`hw4_scratch_weights.pt`](weights/hw4_scratch_weights.pt) | Part 2 scratch, best checkpoint (epoch 15), 9 classes | 119 KB |
-| [`hw4_frozen_weights.pt`](weights/hw4_frozen_weights.pt) | Part 2 frozen features, best checkpoint (epoch 12), 9 classes | 119 KB |
-| [`hw4_finetune_weights.pt`](weights/hw4_finetune_weights.pt) | Part 2 fine-tuned, best checkpoint (epoch 14), 9 classes | 119 KB |
+| File | What it is |
+|---|---|
+| [`hw3_mlp_weights.pt`](weights/hw3_mlp_weights.pt) | Part 1 MLP (1,338,120 parameters) |
+| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Part 1 CNN with 8 outputs; the starting point for Part 2 |
+| [`hw4_scratch_weights.pt`](weights/hw4_scratch_weights.pt) | Part 2 scratch model (epoch 15) |
+| [`hw4_frozen_weights.pt`](weights/hw4_frozen_weights.pt) | Part 2 frozen model (epoch 12) |
+| [`hw4_finetune_weights.pt`](weights/hw4_finetune_weights.pt) | Part 2 fine-tuned model (epoch 14) |
 
-The `hw3_*` checkpoints come from the Part 1 training run that Part 2 started from. Part 1 was later re-run to save the outputs shown in its notebook, so the numbers there may differ slightly from those of these checkpoints.
+The `hw3_*` files are from the Part 1 training run that Part 2 started from. I re-ran Part 1 later to save the outputs in its notebook, so the numbers there may be a little different from these files.
 
-Load a CNN checkpoint with the `CNN` class from either notebook:
+To load one, use the `CNN` class from the notebooks:
 
 ```python
 import torch
@@ -169,14 +168,14 @@ model.load_state_dict(torch.load("weights/hw4_finetune_weights.pt",
 model.eval()
 ```
 
-## Reproducing
+## Running the notebooks
 
-Both notebooks are written for Google Colab with a GPU runtime (Runtime → Change runtime type); the Colab badges above open them directly. They install `medmnist`, download the data automatically, and read and write checkpoints in `MyDrive/Deep_Learning_Homework/` on Google Drive.
+Both notebooks run in Google Colab with a GPU (Runtime → Change runtime type). Click the Colab badges above to open them. They install `medmnist`, download the data, and save checkpoints to `MyDrive/Deep_Learning_Homework/` on Google Drive.
 
-- **Part 1** trains both models from scratch and saves `hw3_mlp_weights.pt` and `hw3_cnn_weights.pt` there.
-- **Part 2** loads `hw3_cnn_weights.pt` from that folder. Run Part 1 first, or upload [`weights/hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) to the Drive folder. Re-running its training cells regenerates the three `hw4_*` checkpoints.
+- Part 1 trains the MLP and CNN and saves `hw3_mlp_weights.pt` and `hw3_cnn_weights.pt`.
+- Part 2 needs `hw3_cnn_weights.pt` in that Drive folder. Run Part 1 first, or upload [`weights/hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) yourself.
 
-To run locally instead, install the dependencies, replace the Google Drive cells with a local checkpoint path (for example `weights/`), and open a notebook in Jupyter:
+To run them on your own computer, install the packages, change the Google Drive cells to use a local folder, and open the notebooks with Jupyter:
 
 ```bash
 pip install -r requirements.txt
