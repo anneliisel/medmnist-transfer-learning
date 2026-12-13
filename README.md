@@ -157,10 +157,8 @@ pip install -r requirements.txt
 jupyter notebook notebooks/
 ```
 
-## Acknowledgments and data
+## Data
 
-This project was completed as coursework for a deep learning class. The course supplied scaffolding for data loading, the evaluation/plotting helpers and the report format; my own contributions are the MLP and CNN implementations, the training step and checkpointing logic, the transfer-learning setup (replacing the classifier, freezing layers, building the three comparable conditions), running the experiments, and the analysis.
-
-Data: [MedMNIST v2](https://medmnist.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[MedMNIST v2](https://medmnist.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 > Yang, J., Shi, R., Wei, D. *et al.* MedMNIST v2 — A large-scale lightweight benchmark for 2D and 3D biomedical image classification. *Scientific Data* 10, 41 (2023). https://doi.org/10.1038/s41597-022-01721-8
