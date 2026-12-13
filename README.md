@@ -1,5 +1,9 @@
 # Deep Learning on Medical Images: MLP vs. CNN and Transfer Learning on MedMNIST
 
+Anneliise Larson  
+Texas Christian University  
+COSC 50523 – Deep Learning | Fall 2026
+
 ![Python](https://img.shields.io/badge/python-3-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-ee4c2c)
 
