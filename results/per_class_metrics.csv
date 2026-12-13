@@ -1,0 +1,28 @@
+model,class,precision,recall
+Scratch,adipose,0.928349,0.890882
+Scratch,background,0.856421,1.000000
+Scratch,debris,0.410822,0.604720
+Scratch,lymphocytes,0.669523,0.862776
+Scratch,mucus,0.878869,0.630918
+Scratch,smooth muscle,0.703407,0.592905
+Scratch,normal colon mucosa,0.670667,0.678812
+Scratch,cancer-associated stroma,0.576792,0.401425
+Scratch,colorectal adenocarcinoma epithelium,0.777182,0.823195
+Frozen,adipose,0.878634,0.903587
+Frozen,background,0.896739,0.974026
+Frozen,debris,0.141876,0.365782
+Frozen,lymphocytes,0.472131,0.227129
+Frozen,mucus,0.451813,0.493720
+Frozen,smooth muscle,0.171271,0.104730
+Frozen,normal colon mucosa,0.484932,0.238866
+Frozen,cancer-associated stroma,0.167024,0.185273
+Frozen,colorectal adenocarcinoma epithelium,0.550725,0.616383
+Fine-tuned,adipose,0.875505,0.972347
+Fine-tuned,background,0.900969,0.988194
+Fine-tuned,debris,0.332143,0.274336
+Fine-tuned,lymphocytes,0.926174,0.652997
+Fine-tuned,mucus,0.738956,0.711111
+Fine-tuned,smooth muscle,0.454802,0.543919
+Fine-tuned,normal colon mucosa,0.664987,0.712551
+Fine-tuned,cancer-associated stroma,0.303249,0.199525
+Fine-tuned,colorectal adenocarcinoma epithelium,0.744260,0.762368

@@ -1,0 +1,4 @@
+model,parameters,trainable_parameters,training_seconds,best_epoch,val_macro_f1,val_accuracy,test_loss,test_accuracy,test_macro_f1
+Scratch,28777,28777,48.722767,15,0.702530,0.711715,0.887125,0.763510,0.711191
+Frozen,28777,5193,47.148677,12,0.522336,0.530388,1.277226,0.541783,0.446128
+Fine-tuned,28777,28777,48.156353,14,0.677313,0.689324,0.780402,0.731894,0.648043
