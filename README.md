@@ -80,16 +80,38 @@ Full-precision values: [`results/per_class_metrics.csv`](results/per_class_metri
 .
 ├── notebooks/
 │   └── transfer_learning_pathmnist.ipynb   # full experiment with saved outputs
+├── weights/                                # trained checkpoints (PyTorch state_dicts)
 ├── results/                                # figures and metric tables
 ├── requirements.txt
 └── README.md
 ```
 
+## Trained weights
+
+[`weights/`](weights/) holds the exact checkpoints behind the results above, saved as PyTorch `state_dict`s for the CNN defined in the notebook (about 117–119 KB each):
+
+| File | Model | Output classes |
+|---|---|:---:|
+| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Source CNN pretrained on BloodMNIST, the starting point for transfer | 8 |
+| [`hw4_scratch_weights.pt`](weights/hw4_scratch_weights.pt) | Scratch, best checkpoint (epoch 15) | 9 |
+| [`hw4_frozen_weights.pt`](weights/hw4_frozen_weights.pt) | Frozen features, best checkpoint (epoch 12) | 9 |
+| [`hw4_finetune_weights.pt`](weights/hw4_finetune_weights.pt) | Fine-tuned, best checkpoint (epoch 14) | 9 |
+
+Load one with the `CNN` class from the notebook:
+
+```python
+import torch
+model = CNN(num_classes=9)   # use num_classes=8 for hw3_cnn_weights.pt
+model.load_state_dict(torch.load("weights/hw4_finetune_weights.pt",
+                                 map_location="cpu", weights_only=True))
+model.eval()
+```
+
 ## Reproducing
 
-The notebook is written for Google Colab with a GPU runtime (Runtime → Change runtime type), and the Colab badge above opens it directly. It installs `medmnist`, downloads PathMNIST automatically, and expects the BloodMNIST-pretrained checkpoint (the CNN above) at `MyDrive/Deep_Learning_Homework/hw3_cnn_weights.pt` in Google Drive.
+The notebook is written for Google Colab with a GPU runtime (Runtime → Change runtime type), and the Colab badge above opens it directly. It installs `medmnist`, downloads PathMNIST automatically, and reads and writes checkpoints in `MyDrive/Deep_Learning_Homework/` on Google Drive. To reproduce the results, upload [`weights/hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) to that Drive folder before running. Re-running the training cells regenerates the three `hw4_*` checkpoints.
 
-To run locally instead, install the dependencies, replace the Google Drive cells with a local checkpoint path, and open the notebook in Jupyter:
+To run locally instead, install the dependencies, replace the Google Drive cells with a local checkpoint path (for example `weights/`), and open the notebook in Jupyter:
 
 ```bash
 pip install -r requirements.txt
