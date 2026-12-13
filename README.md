@@ -20,23 +20,41 @@ The CNN trained in Part 1 is the pretrained model used in Part 2.
 
 ## Part 1: MLP vs. CNN on BloodMNIST
 
-An MLP (flatten → 512 → 256 → 8) and a three-block CNN are trained on eight blood-cell types with the identical procedure: Adam, learning rate 1e-3, batch size 128, 30 epochs, a shared seed and mini-batch order, and best-epoch selection by validation macro F1.
+An MLP (flatten → 512 → 256 → 8) and a three-block CNN are trained on eight blood-cell types (11,959 training, 1,712 validation and 3,421 test images; the classes are imbalanced) with the identical procedure: Adam, learning rate 1e-3, batch size 128, 30 epochs, a shared seed and mini-batch order, and best-epoch selection by validation macro F1.
 
 | Model | Parameters | Train time (s)* | Test accuracy | Test macro F1 |
 |---|---:|---:|---:|---:|
-| MLP | 1,338,120 | 88.7 | 87.05% | 0.859 |
-| **CNN** | **28,200** | 93.1 | **90.65%** | **0.889** |
+| MLP | 1,338,120 | 116.5 | 87.52% | 0.863 |
+| **CNN** | **28,200** | 118.3 | **92.25%** | **0.908** |
 
 \*30 epochs on a single T4 GPU.
 
+![Learning curves for the MLP and CNN](results/part1_bloodmnist/learning_curves.png)
+
 **Key findings**
 
-- **The CNN was more accurate with roughly 47× fewer parameters** (28,200 vs. 1,338,120). This suggests that convolutional structure matters more than raw capacity for this task.
-- **Training cost was comparable** (88.7 s vs. 93.1 s).
-- **The MLP's validation loss was unstable in later epochs**, a possible sign of overfitting.
-- **Monocytes (class 5) were often predicted as immature granulocytes (class 3)** by both models: 44 of 284 monocyte images for the MLP and 66 of 284 for the CNN. So the better model on average was not better on every class.
+- **The CNN was more accurate with roughly 47× fewer parameters** (28,200 vs. 1,338,120): +4.7 points of test accuracy and +0.045 macro F1. This suggests that convolutional structure matters more than raw capacity for this task.
+- **Training cost was comparable** (116.5 s vs. 118.3 s).
+- **The MLP overfit more.** Its training loss kept falling (to about 0.1) while its validation loss plateaued near 0.4 and fluctuated in later epochs; the CNN's training and validation losses stayed much closer together.
+- **Immature granulocytes, monocytes and basophils were among the weakest classes for both models;** platelets and eosinophils were the easiest. Monocytes (class 5) were sometimes predicted as immature granulocytes (class 3) by both models: 36 of 284 monocyte images for the MLP and 31 of 284 for the CNN.
 
-*The Part 1 notebook is committed without saved cell outputs. The figures above come from the written analysis in the notebook; run it in Colab to regenerate the learning curves, confusion matrices and per-class tables.*
+<details>
+<summary><b>Per-class precision / recall (test set)</b></summary>
+
+| Class | MLP P / R | CNN P / R |
+|---|:---:|:---:|
+| basophil | 0.80 / 0.74 | 0.86 / 0.82 |
+| eosinophil | 0.93 / 0.97 | 0.99 / 0.98 |
+| erythroblast | 0.94 / 0.84 | 0.97 / 0.89 |
+| immature granulocytes | 0.74 / 0.77 | 0.84 / 0.83 |
+| lymphocyte | 0.82 / 0.90 | 0.80 / 0.95 |
+| monocyte | 0.75 / 0.83 | 0.82 / 0.85 |
+| neutrophil | 0.94 / 0.88 | 0.98 / 0.97 |
+| platelet | 0.99 / 1.00 | 1.00 / 1.00 |
+
+Full-precision values: [`results/part1_bloodmnist/per_class_metrics.csv`](results/part1_bloodmnist/per_class_metrics.csv). Confusion matrices: [MLP](results/part1_bloodmnist/confusion_matrix_mlp.png), [CNN](results/part1_bloodmnist/confusion_matrix_cnn.png).
+
+</details>
 
 ---
 
@@ -62,7 +80,7 @@ Test-set performance, using each model's best checkpoint by validation macro F1:
 
 \*15 epochs on a single T4 GPU.
 
-![Learning curves for the three strategies](results/learning_curves.png)
+![Learning curves for the three strategies](results/part2_pathmnist/learning_curves.png)
 
 **Key findings**
 
@@ -87,7 +105,7 @@ Test-set performance, using each model's best checkpoint by validation macro F1:
 | cancer-associated stroma | 0.58 / 0.40 | 0.17 / 0.19 | 0.30 / 0.20 |
 | colorectal adenocarcinoma epithelium | 0.78 / 0.82 | 0.55 / 0.62 | 0.74 / 0.76 |
 
-Full-precision values: [`results/per_class_metrics.csv`](results/per_class_metrics.csv). Confusion matrices: [scratch](results/confusion_matrix_scratch.png), [frozen](results/confusion_matrix_frozen.png), [fine-tuned](results/confusion_matrix_finetuned.png).
+Full-precision values: [`results/part2_pathmnist/per_class_metrics.csv`](results/part2_pathmnist/per_class_metrics.csv). Confusion matrices: [scratch](results/part2_pathmnist/confusion_matrix_scratch.png), [frozen](results/part2_pathmnist/confusion_matrix_frozen.png), [fine-tuned](results/part2_pathmnist/confusion_matrix_finetuned.png).
 
 </details>
 
@@ -95,7 +113,7 @@ Full-precision values: [`results/per_class_metrics.csv`](results/per_class_metri
 
 **Data.** PathMNIST uses a random 4,500-image subset of the training split (fixed seed) and the complete original validation (10,004 images) and test (7,180 images) splits.
 
-![Example PathMNIST images, one per class](results/sample_images.png)
+![Example PathMNIST images, one per class](results/part2_pathmnist/sample_images.png)
 
 **Model.** The Part 1 CNN: three blocks of 3×3 convolution → ReLU → 2×2 max-pool (16, 32, 64 filters), then a linear classifier on the flattened 576-d features. For transfer, the 8-way BloodMNIST classifier is replaced by a freshly initialized 9-way layer; the three experimental models all start from the *same* new classifier weights.
 
@@ -117,10 +135,12 @@ Full-precision values: [`results/per_class_metrics.csv`](results/per_class_metri
 ```
 .
 ├── notebooks/
-│   ├── 01_bloodmnist_mlp_vs_cnn.ipynb        # Part 1: MLP vs. CNN
-│   └── 02_transfer_learning_pathmnist.ipynb  # Part 2: transfer learning, with saved outputs
+│   ├── 01_bloodmnist_mlp_vs_cnn.ipynb        # Part 1: MLP vs. CNN (with saved outputs)
+│   └── 02_transfer_learning_pathmnist.ipynb  # Part 2: transfer learning
 ├── weights/                                  # trained checkpoints (PyTorch state_dicts)
-├── results/                                  # Part 2 figures and metric tables
+├── results/
+│   ├── part1_bloodmnist/                     # figures and metric tables
+│   └── part2_pathmnist/
 ├── requirements.txt
 └── README.md
 ```
@@ -132,10 +152,12 @@ Full-precision values: [`results/per_class_metrics.csv`](results/per_class_metri
 | File | Model | Size |
 |---|---|---:|
 | [`hw3_mlp_weights.pt`](weights/hw3_mlp_weights.pt) | Part 1 MLP, best checkpoint (1,338,120 parameters) | 5.4 MB |
-| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Part 1 CNN, 8 classes; the pretrained model for Part 2 | 117 KB |
+| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Part 1 CNN, 8 classes; the pretrained starting point for Part 2 | 117 KB |
 | [`hw4_scratch_weights.pt`](weights/hw4_scratch_weights.pt) | Part 2 scratch, best checkpoint (epoch 15), 9 classes | 119 KB |
 | [`hw4_frozen_weights.pt`](weights/hw4_frozen_weights.pt) | Part 2 frozen features, best checkpoint (epoch 12), 9 classes | 119 KB |
 | [`hw4_finetune_weights.pt`](weights/hw4_finetune_weights.pt) | Part 2 fine-tuned, best checkpoint (epoch 14), 9 classes | 119 KB |
+
+The `hw3_*` checkpoints come from the Part 1 training run that Part 2 started from. Part 1 was later re-run to save the outputs shown in its notebook, so the numbers there may differ slightly from those of these checkpoints.
 
 Load a CNN checkpoint with the `CNN` class from either notebook:
 
