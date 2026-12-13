@@ -24,6 +24,8 @@ I trained an MLP and a CNN to classify eight types of blood cells. Both used the
 
 The data has 11,959 training, 1,712 validation, and 3,421 test images.
 
+### Results
+
 | Model | Parameters | Train time (s)* | Test accuracy | Test macro F1 |
 |---|---:|---:|---:|---:|
 | MLP | 1,338,120 | 116.5 | 87.52% | 0.863 |
@@ -32,8 +34,6 @@ The data has 11,959 training, 1,712 validation, and 3,421 test images.
 \*30 epochs on a T4 GPU.
 
 ![Learning curves for the MLP and CNN](results/part1_bloodmnist/learning_curves.png)
-
-**What I found**
 
 - The CNN did better than the MLP, even though it has about 47 times fewer parameters (28,200 vs. 1,338,120). Its test accuracy was 92.25% compared to 87.52%.
 - Training time was about the same (116.5 vs. 118.3 seconds).
@@ -86,8 +86,6 @@ Test results, using each model's best epoch by validation macro F1:
 
 ![Learning curves for the three models](results/part2_pathmnist/learning_curves.png)
 
-**What I found**
-
 - Training from scratch did the best. Starting from the blood-cell CNN did not help much in my experiment.
 - The frozen model was the worst (macro F1 0.45). Its training and validation loss stayed high.
 - The fine-tuned model did better than the frozen model (macro F1 0.65) but not as well as scratch (0.71). It did have the lowest test loss (0.78, compared to 0.89 for scratch).
@@ -123,7 +121,7 @@ More exact values: [`results/part2_pathmnist/per_class_metrics.csv`](results/par
 
 ---
 
-## What I would try next
+## Next Steps
 
 - I only ran each experiment once, so small differences (like scratch vs. fine-tuned) might not be real.
 - I used the same learning rate (0.001) for everything. Fine-tuning often works better with a smaller learning rate, so the fine-tuned model might do better with some tuning.
