@@ -1,0 +1,17 @@
+model,class,precision,recall
+MLP,basophil,0.803571,0.737705
+MLP,eosinophil,0.933539,0.967949
+MLP,erythroblast,0.942029,0.836013
+MLP,immature granulocytes,0.743289,0.765112
+MLP,lymphocyte,0.822642,0.897119
+MLP,monocyte,0.748408,0.827465
+MLP,neutrophil,0.938907,0.876877
+MLP,platelet,0.985325,1.000000
+CNN,basophil,0.862069,0.819672
+CNN,eosinophil,0.987138,0.983974
+CNN,erythroblast,0.972028,0.893891
+CNN,immature granulocytes,0.840351,0.827288
+CNN,lymphocyte,0.800000,0.954733
+CNN,monocyte,0.819113,0.845070
+CNN,neutrophil,0.978691,0.965465
+CNN,platelet,0.997877,1.000000
