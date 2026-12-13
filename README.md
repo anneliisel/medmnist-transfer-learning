@@ -1,12 +1,44 @@
-# Transfer Learning Across Medical Image Domains: BloodMNIST → PathMNIST
+# Deep Learning on Medical Images: MLP vs. CNN and Transfer Learning on MedMNIST
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/transfer_learning_pathmnist.ipynb)
 ![Python](https://img.shields.io/badge/python-3-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-ee4c2c)
 
-Do features learned on one biomedical imaging task help on a different one? This project takes a small CNN pretrained on **BloodMNIST** (8 blood-cell types) and tests whether it helps classify **PathMNIST** (9 colorectal-histology tissue types) when only **4,500 training images** are available.
+Two connected PyTorch experiments on 28×28 biomedical images from [MedMNIST](https://medmnist.com/):
 
-Three strategies are compared under identical conditions (same seed, mini-batch order, optimizer, learning rate and epoch budget):
+| | Notebook | Question | Data |
+|---|---|---|---|
+| **Part 1** | [`01_bloodmnist_mlp_vs_cnn.ipynb`](notebooks/01_bloodmnist_mlp_vs_cnn.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/01_bloodmnist_mlp_vs_cnn.ipynb) | Does a small CNN beat a much larger MLP at classifying blood cells? | BloodMNIST, 8 classes |
+| **Part 2** | [`02_transfer_learning_pathmnist.ipynb`](notebooks/02_transfer_learning_pathmnist.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anneliisel/medmnist-transfer-learning/blob/main/notebooks/02_transfer_learning_pathmnist.ipynb) | Do the CNN's features transfer to a different medical domain when labeled data is scarce? | PathMNIST, 9 classes, 4,500 training images |
+
+The CNN trained in Part 1 is the pretrained model used in Part 2.
+
+---
+
+## Part 1: MLP vs. CNN on BloodMNIST
+
+An MLP (flatten → 512 → 256 → 8) and a three-block CNN are trained on eight blood-cell types with the identical procedure: Adam, learning rate 1e-3, batch size 128, 30 epochs, a shared seed and mini-batch order, and best-epoch selection by validation macro F1.
+
+| Model | Parameters | Train time (s)* | Test accuracy | Test macro F1 |
+|---|---:|---:|---:|---:|
+| MLP | 1,338,120 | 88.7 | 87.05% | 0.859 |
+| **CNN** | **28,200** | 93.1 | **90.65%** | **0.889** |
+
+\*30 epochs on a single T4 GPU.
+
+**Key findings**
+
+- **The CNN was more accurate with roughly 47× fewer parameters** (28,200 vs. 1,338,120). This suggests that convolutional structure matters more than raw capacity for this task.
+- **Training cost was comparable** (88.7 s vs. 93.1 s).
+- **The MLP's validation loss was unstable in later epochs**, a possible sign of overfitting.
+- **Monocytes (class 5) were often predicted as immature granulocytes (class 3)** by both models: 44 of 284 monocyte images for the MLP and 66 of 284 for the CNN. So the better model on average was not better on every class.
+
+*The Part 1 notebook is committed without saved cell outputs. The figures above come from the written analysis in the notebook; run it in Colab to regenerate the learning curves, confusion matrices and per-class tables.*
+
+---
+
+## Part 2: Transfer learning, BloodMNIST → PathMNIST
+
+Do features learned on blood cells help classify **colorectal-histology tissue** (PathMNIST, 9 classes) when only **4,500 training images** are available? Three strategies are compared under identical conditions (same seed, mini-batch order, optimizer, learning rate and epoch budget):
 
 | Strategy | What is trained | Trainable parameters |
 |---|---|---:|
@@ -14,7 +46,7 @@ Three strategies are compared under identical conditions (same seed, mini-batch 
 | **Frozen** | Pretrained convolutional features frozen; only the new 9-way classifier | 5,193 |
 | **Fine-tuned** | Pretrained CNN, all layers | 28,777 |
 
-## Results
+### Results
 
 Test-set performance, using each model's best checkpoint by validation macro F1:
 
@@ -55,49 +87,53 @@ Full-precision values: [`results/per_class_metrics.csv`](results/per_class_metri
 
 </details>
 
-## Approach
+### Approach
 
-**Data.** [MedMNIST v2](https://medmnist.com/) 28×28 RGB images. PathMNIST uses a random 4,500-image subset of the training split (fixed seed) and the complete original validation (10,004 images) and test (7,180 images) splits.
+**Data.** PathMNIST uses a random 4,500-image subset of the training split (fixed seed) and the complete original validation (10,004 images) and test (7,180 images) splits.
 
 ![Example PathMNIST images, one per class](results/sample_images.png)
 
-**Model.** A compact CNN: three blocks of 3×3 convolution → ReLU → 2×2 max-pool (16, 32, 64 filters), then a linear classifier on the flattened 576-d features. For transfer, the 8-way BloodMNIST classifier is replaced by a freshly initialized 9-way layer; the three experimental models all start from the *same* new classifier weights.
+**Model.** The Part 1 CNN: three blocks of 3×3 convolution → ReLU → 2×2 max-pool (16, 32, 64 filters), then a linear classifier on the flattened 576-d features. For transfer, the 8-way BloodMNIST classifier is replaced by a freshly initialized 9-way layer; the three experimental models all start from the *same* new classifier weights.
 
 **Training and evaluation.**
 - Adam, learning rate 1e-3, batch size 128, 15 epochs, cross-entropy loss.
 - Fixed seeds, deterministic cuDNN, and a shared generator so every model sees the same sequence of shuffled mini-batches.
-- The best epoch is chosen by **validation macro F1**, which weights all nine classes equally. Macro F1 is computed over full-split predictions rather than averaged across batches.
+- The best epoch is chosen by **validation macro F1**, which weights all classes equally. Macro F1 is computed over full-split predictions rather than averaged across batches.
+
+---
 
 ## Limitations and possible extensions
 
-- Each configuration was run **once with a single seed**; differences of a few points in macro F1 (e.g. scratch vs. fine-tuned) should be read with caution.
-- All strategies used the same learning rate (1e-3). Fine-tuning a pretrained network often benefits from a smaller rate, or from different rates for pretrained and new layers, so the fine-tuned result may understate what that strategy can do.
-- Ideas to extend this: partial unfreezing (training only the last conv block), multiple seeds with confidence intervals, data augmentation, a larger training subset, and a stronger pretrained backbone.
+- Each configuration was run **once with a single seed**; differences of a few points (e.g. scratch vs. fine-tuned in Part 2, or MLP vs. CNN in Part 1) should be read with caution.
+- In Part 2 all strategies used the same learning rate (1e-3). Fine-tuning a pretrained network often benefits from a smaller rate, or from different rates for pretrained and new layers, so the fine-tuned result may understate what that strategy can do.
+- Ideas to extend this: partial unfreezing (training only the last conv block), multiple seeds with confidence intervals, data augmentation, a larger PathMNIST training subset, and a stronger pretrained backbone.
 
 ## Repository structure
 
 ```
 .
 ├── notebooks/
-│   └── transfer_learning_pathmnist.ipynb   # full experiment with saved outputs
-├── weights/                                # trained checkpoints (PyTorch state_dicts)
-├── results/                                # figures and metric tables
+│   ├── 01_bloodmnist_mlp_vs_cnn.ipynb        # Part 1: MLP vs. CNN
+│   └── 02_transfer_learning_pathmnist.ipynb  # Part 2: transfer learning, with saved outputs
+├── weights/                                  # trained checkpoints (PyTorch state_dicts)
+├── results/                                  # Part 2 figures and metric tables
 ├── requirements.txt
 └── README.md
 ```
 
 ## Trained weights
 
-[`weights/`](weights/) holds the exact checkpoints behind the results above, saved as PyTorch `state_dict`s for the CNN defined in the notebook (about 117–119 KB each):
+[`weights/`](weights/) holds the exact checkpoints behind the results above, saved as PyTorch `state_dict`s for the models defined in the notebooks:
 
-| File | Model | Output classes |
-|---|---|:---:|
-| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Source CNN pretrained on BloodMNIST, the starting point for transfer | 8 |
-| [`hw4_scratch_weights.pt`](weights/hw4_scratch_weights.pt) | Scratch, best checkpoint (epoch 15) | 9 |
-| [`hw4_frozen_weights.pt`](weights/hw4_frozen_weights.pt) | Frozen features, best checkpoint (epoch 12) | 9 |
-| [`hw4_finetune_weights.pt`](weights/hw4_finetune_weights.pt) | Fine-tuned, best checkpoint (epoch 14) | 9 |
+| File | Model | Size |
+|---|---|---:|
+| [`hw3_mlp_weights.pt`](weights/hw3_mlp_weights.pt) | Part 1 MLP, best checkpoint (1,338,120 parameters) | 5.4 MB |
+| [`hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) | Part 1 CNN, 8 classes; the pretrained model for Part 2 | 117 KB |
+| [`hw4_scratch_weights.pt`](weights/hw4_scratch_weights.pt) | Part 2 scratch, best checkpoint (epoch 15), 9 classes | 119 KB |
+| [`hw4_frozen_weights.pt`](weights/hw4_frozen_weights.pt) | Part 2 frozen features, best checkpoint (epoch 12), 9 classes | 119 KB |
+| [`hw4_finetune_weights.pt`](weights/hw4_finetune_weights.pt) | Part 2 fine-tuned, best checkpoint (epoch 14), 9 classes | 119 KB |
 
-Load one with the `CNN` class from the notebook:
+Load a CNN checkpoint with the `CNN` class from either notebook:
 
 ```python
 import torch
@@ -109,18 +145,21 @@ model.eval()
 
 ## Reproducing
 
-The notebook is written for Google Colab with a GPU runtime (Runtime → Change runtime type), and the Colab badge above opens it directly. It installs `medmnist`, downloads PathMNIST automatically, and reads and writes checkpoints in `MyDrive/Deep_Learning_Homework/` on Google Drive. To reproduce the results, upload [`weights/hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) to that Drive folder before running. Re-running the training cells regenerates the three `hw4_*` checkpoints.
+Both notebooks are written for Google Colab with a GPU runtime (Runtime → Change runtime type); the Colab badges above open them directly. They install `medmnist`, download the data automatically, and read and write checkpoints in `MyDrive/Deep_Learning_Homework/` on Google Drive.
 
-To run locally instead, install the dependencies, replace the Google Drive cells with a local checkpoint path (for example `weights/`), and open the notebook in Jupyter:
+- **Part 1** trains both models from scratch and saves `hw3_mlp_weights.pt` and `hw3_cnn_weights.pt` there.
+- **Part 2** loads `hw3_cnn_weights.pt` from that folder. Run Part 1 first, or upload [`weights/hw3_cnn_weights.pt`](weights/hw3_cnn_weights.pt) to the Drive folder. Re-running its training cells regenerates the three `hw4_*` checkpoints.
+
+To run locally instead, install the dependencies, replace the Google Drive cells with a local checkpoint path (for example `weights/`), and open a notebook in Jupyter:
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook notebooks/transfer_learning_pathmnist.ipynb
+jupyter notebook notebooks/
 ```
 
 ## Acknowledgments and data
 
-This project was completed as coursework for a deep learning class. The course supplied scaffolding for data loading, the training/evaluation/plotting helpers and the report format; my own contributions are the transfer-learning setup (replacing the classifier, freezing layers, building the three comparable experimental conditions), running the experiments, and the analysis.
+This project was completed as coursework for a deep learning class. The course supplied scaffolding for data loading, the evaluation/plotting helpers and the report format; my own contributions are the MLP and CNN implementations, the training step and checkpointing logic, the transfer-learning setup (replacing the classifier, freezing layers, building the three comparable conditions), running the experiments, and the analysis.
 
 Data: [MedMNIST v2](https://medmnist.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
